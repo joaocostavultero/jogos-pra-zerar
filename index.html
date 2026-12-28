@@ -59,8 +59,8 @@ section+section{margin-top:34px}
 <main id="lista" class="view" hidden>
 <style>
 #lista .wrap{padding-top:28px}
-#lista h1{font-size:40px;line-height:1.05;font-weight:800}
-#lcount{color:var(--soft);margin:4px 0 16px}
+#lista h1{font-size:clamp(28px,8vw,40px);line-height:1.05;font-weight:800}
+#lcount{color:var(--soft);margin:4px 0 0}
 #chips{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 #chips button{min-height:44px;padding:0 18px;border-radius:22px;background:var(--deep);font-weight:600}
 #chips [aria-pressed=true]{background:#fff;color:var(--deep)}
@@ -72,10 +72,10 @@ section+section{margin-top:34px}
 .ck{width:52px;height:60px;display:grid;place-items:center}
 .ck i{width:32px;height:32px;border-radius:50%;border:2.5px solid #ffffffa0;display:grid;place-items:center}
 .ck svg{width:18px;opacity:0}.ck[aria-checked=true] i{background:var(--hot);border-color:var(--hot)}.ck[aria-checked=true] svg{opacity:1}
-#add{width:100%;margin-top:20px}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.lh .btn{flex:none}
 @media(min-width:760px){#rows{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}}
 </style>
-<div class="wrap"><h1 id="lt"></h1><p id="lcount"></p><div id="chips"></div><ul id="rows"></ul><button class="btn" id="add">Adicionar jogo</button></div></main>
+<div class="wrap"><div class="lh"><div><h1 id="lt"></h1><p id="lcount"></p></div><button class="btn hot" id="add">Adicionar</button></div><div id="chips"></div><ul id="rows"></ul></div></main>
 
 <style>
 nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
@@ -173,8 +173,9 @@ const BASE=[...parse(P4,'ps4'),...parse(P5,'ps5')];
 const cmp=(x,y)=>x.n.localeCompare(y.n,'pt-BR',{numeric:true,sensitivity:'base'});
 
 let D={},server={},pend={},ready=false,db=null,assets=null,open=null,fila=false,mode='atual',filt='todos',tab='inicio',tt,uid=0;
-const G=()=>[...BASE,...Object.entries(D).filter(([,d])=>d.novo).map(([id,d])=>{const h=[...id].reduce((s,c)=>(s*31+c.charCodeAt(0))%360,7);
+const TODOS=()=>[...BASE,...Object.entries(D).filter(([,d])=>d.novo).map(([id,d])=>{const h=[...id].reduce((s,c)=>(s*31+c.charCodeAt(0))%360,7);
   return{id,n:String(d.nome||''),p:d.plat==='ps5'?'ps5':'ps4',s:['montanha','mar','castelo','deserto'][h%4],a:h,b:(h+30)%360,novo:1}})].sort(cmp);
+const G=()=>TODOS().filter(g=>!D[g.id]?.oculto);
 const get=id=>G().find(g=>g.id===id);
 const z=g=>!!D[g.id]?.zerado;
 const E=()=>D._estado||{};
@@ -227,8 +228,8 @@ function sheet(){
   const g=get(open);if(!g){open=null;$('dg').close();return}
   const f=z(g),at=role('atual')?.id===g.id,px=role('proximo')?.id===g.id,cap=!!D[g.id]?.capa;
   $('gb').hidden=fila;$('gs').textContent=fila?`Faltam ${G().filter(x=>!D[x.id]?.capa).length} capas`:g.p.toUpperCase()+(f?' · Zerado':at?' · Zerando agora':px?' · Próximo':'');$('gn').textContent=g.n;put('ga',art(g));
-  put('gb',f?`<button class="btn" data-ck="${esc(g.id)}">Desmarcar zerado</button>`:
-   `<button class="btn hot" data-ck="${esc(g.id)}">Marcar como zerado</button>${at?'<button class="btn" data-clear="atual">Parar de zerar por enquanto</button>':`<button class="btn" data-set="atual">Estou zerando agora</button>`}${px?'<button class="btn" data-clear="proximo">Tirar de próximo</button>':at?'':`<button class="btn" data-set="proximo">Vai ser o próximo</button>`}`+(g.novo?`<button class="btn" data-del="${esc(g.id)}">Remover da lista</button>`:''));
+  put('gb',(f?`<button class="btn" data-ck="${esc(g.id)}">Desmarcar zerado</button>`:
+   `<button class="btn hot" data-ck="${esc(g.id)}">Marcar como zerado</button>${at?'<button class="btn" data-clear="atual">Parar de zerar por enquanto</button>':`<button class="btn" data-set="atual">Estou zerando agora</button>`}${px?'<button class="btn" data-clear="proximo">Tirar de próximo</button>':at?'':`<button class="btn" data-set="proximo">Vai ser o próximo</button>`}`)+`<button class="btn" data-del="${esc(g.id)}">Tirar da lista</button>`);
   $('ct').textContent=cap?'Esta é a imagem que você colocou.':'Procure a capa, segure o dedo na imagem e toque em "Copiar imagem". Depois volte e cole aqui.';
   $('cs').textContent=cap?'Trocar a imagem':'Usar uma imagem salva no celular';$('cs').hidden=!assets;$('cr').hidden=!cap||!assets;
   $('cb').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(g.n+' '+g.p.toUpperCase()+' cover art square');
@@ -275,15 +276,19 @@ document.addEventListener('click',ev=>{
   else if(d.set)setRole(d.set,open);
   else if(d.clear)setRole(d.clear,null);
   else if(d.f){filt=d.f;render()}
-  else if(d.del){const id=d.del,old=D[id],n=get(id).n;open=null;$('dg').close();save(id,null);toast(n+' removido.',()=>save(id,old))}
+  else if(d.del){const id=d.del,n=get(id).n;$('dg').close();patch(id,{oculto:true});toast(n+' saiu da lista.',()=>patch(id,{oculto:null}))}
 });
 for(const x of document.querySelectorAll('dialog')){x.addEventListener('click',e=>{if(e.target===x)x.close()});x.addEventListener('close',()=>{if(x.id==='dg'){open=null;fila=false}if(x.contains($('toast')))document.body.append($('toast'))})}
 const prox=()=>{const l=G(),i=l.findIndex(g=>g.id===open);return[...l.slice(i+1),...l.slice(0,Math.max(i,0))].find(g=>!D[g.id]?.capa)};
 $('cn').onclick=()=>{const n=prox();if(n)show(n.id)};
 $('add').onclick=()=>{$('novo-plat').value=tab;$('da').showModal()};
 $('fa').onsubmit=e=>{e.preventDefault();const nome=$('novo-nome').value.trim(),plat=$('novo-plat').value;if(!nome)return;if(!ready)return save();
-  if(G().some(g=>g.p===plat&&g.n.toLowerCase()===nome.toLowerCase()))return toast('Esse jogo já está na lista.');
-  save('n'+Date.now().toString(36),{novo:true,nome,plat});$('novo-nome').value='';$('da').close();toast(nome+' adicionado.')};
+  // um jogo tirado antes volta com a capa e a marcação que já tinha
+  const ig=TODOS().find(g=>g.p===plat&&g.n.localeCompare(nome,'pt-BR',{sensitivity:'base'})===0);
+  if(ig&&!D[ig.id]?.oculto)return toast('Esse jogo já está na lista.');
+  const id=ig?ig.id:'n'+Date.now().toString(36);
+  if(ig)patch(id,{oculto:null});else save(id,{novo:true,nome,plat});
+  $('novo-nome').value='';$('da').close();location.hash=plat;show(id);toast(nome+(ig?' voltou para a lista.':' adicionado.'))};
 $('cs').onclick=()=>{$('file').value='';$('file').click()};
 $('cr').onclick=async()=>{const id=open,o=D[id]?.capa;if(await patch(id,{capa:null})&&o)assets.delete(o).catch(()=>{})};
 $('file').onchange=()=>{const f=$('file').files[0];if(f)guardar(f,open)};
