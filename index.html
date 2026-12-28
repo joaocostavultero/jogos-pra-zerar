@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Jogos pra zerar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#082a75">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Jogos pra zerar">
+<style>
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0d3b9e;--deep:#082a75;--ink:#fff;--soft:#c9d9ff;--line:#ffffff2e;--hot:#ff6b4a;--hotink:#2a0a02}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.1;font-weight:800}h3{font-size:16px;font-weight:600;color:var(--soft)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.btn{min-height:48px;padding:10px 20px;border-radius:24px;font-weight:600;border:2px solid #ffffff80;text-align:center;color:#fff;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn.hot{background:var(--hot);border-color:var(--hot);color:var(--hotink);font-weight:800}
+.art{position:relative;display:block;overflow:hidden;aspect-ratio:1;border-radius:10px;background:var(--deep)}
+.art svg,.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<main id="inicio" class="view">
+<style>
+.view{padding-bottom:110px}
+#hero{position:relative;height:clamp(330px,50vh,460px);overflow:hidden;background:var(--deep)}
+#heroart .art{position:absolute;inset:0;aspect-ratio:auto;border-radius:0}
+#hero::after{content:"";position:absolute;inset:0;background:linear-gradient(#0d3b9e00 25%,#0d3b9ecc 68%,#0d3b9e)}
+#herotxt{position:absolute;inset:auto 0 0;z-index:1;padding-bottom:20px}
+#herotxt h1{font-size:clamp(32px,8vw,48px);line-height:1.05;font-weight:800;text-wrap:balance;margin:2px 0 14px}
+#herotxt .acts{display:flex;flex-wrap:wrap;gap:10px}
+#next{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--deep);border-radius:16px;padding:12px}
+#next b{display:block;font-size:18px;line-height:1.2}#next span.l{color:var(--soft)}
+#nums{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0 32px}
+#nums b{font-size:40px;line-height:1;font-weight:800}#nums p{color:var(--soft)}
+.bar{height:8px;border-radius:4px;background:var(--deep);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hot);transition:width .3s}
+.shelfh{display:flex;justify-content:space-between;margin:16px 0 8px}
+.shelf{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-left:16px;margin-inline:-16px;padding:4px 16px 10px;scrollbar-width:none}
+.shelf button{display:flex;flex-direction:column;justify-content:flex-start;flex:0 0 116px;scroll-snap-align:start;text-align:left;font-size:14px;line-height:1.2}
+.shelf .art{margin-bottom:7px;width:100%;flex:none}
+.none{color:var(--soft);padding:6px 0}
+section+section{margin-top:34px}
+@media(min-width:700px){.shelf button{flex-basis:148px}}
+</style>
+<div id="hero"><div id="heroart"></div><div id="herotxt"><div class="wrap"><p id="hl">Zerando agora</p><h1 id="hn">Carregando…</h1><div class="acts" id="ha"></div></div></div></div>
+<div class="wrap">
+<div id="next"></div>
+<div id="nums"></div>
+<section><h2>Ainda vou zerar</h2><div id="falta"></div></section>
+<section><h2>Já zerei</h2><div id="feito"></div></section>
+<section><h2>Cópia de segurança</h2><p class="none">Suas marcações e capas ficam só neste celular. Guarde uma cópia de vez em quando.</p><div class="stackb"><button class="btn" id="bk">Guardar cópia</button><button class="btn" id="rs">Restaurar cópia</button></div><input type="file" id="rf" accept=".json,application/json" hidden></section>
+</div></main>
+
+<main id="lista" class="view" hidden>
+<style>
+#lista .wrap{padding-top:28px}
+#lista h1{font-size:40px;line-height:1.05;font-weight:800}
+#lcount{color:var(--soft);margin:4px 0 16px}
+#chips{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+#chips button{min-height:44px;padding:0 18px;border-radius:22px;background:var(--deep);font-weight:600}
+#chips [aria-pressed=true]{background:#fff;color:var(--deep)}
+#rows{list-style:none;margin:0;padding:0}
+#rows li{display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;border-bottom:1px solid var(--line)}
+#rows .g{display:grid;grid-template-columns:68px minmax(0,1fr);gap:14px;align-items:center;text-align:left;padding:10px 0}
+#rows b{display:block;font-size:17px;line-height:1.2;font-weight:600}#rows small{font-size:14px;color:var(--soft)}
+#rows .on .art{opacity:.6}
+.ck{width:52px;height:60px;display:grid;place-items:center}
+.ck i{width:32px;height:32px;border-radius:50%;border:2.5px solid #ffffffa0;display:grid;place-items:center}
+.ck svg{width:18px;opacity:0}.ck[aria-checked=true] i{background:var(--hot);border-color:var(--hot)}.ck[aria-checked=true] svg{opacity:1}
+#add{width:100%;margin-top:20px}
+@media(min-width:760px){#rows{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}}
+</style>
+<div class="wrap"><h1 id="lt"></h1><p id="lcount"></p><div id="chips"></div><ul id="rows"></ul><button class="btn" id="add">Adicionar jogo</button></div></main>
+
+<style>
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--deep);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+nav div{display:grid;grid-template-columns:repeat(3,1fr);max-width:520px;margin:auto}
+nav a{height:62px;display:grid;place-items:center;color:var(--soft);text-decoration:none;font-weight:600;font-size:17px}
+nav a[aria-current]{color:#fff;font-weight:800;box-shadow:inset 0 4px var(--hot)}
+</style>
+<nav aria-label="Abas"><div><a href="#inicio">Início</a><a href="#ps4">PS4</a><a href="#ps5">PS5</a></div></nav>
+
+<style>
+dialog{border:0;padding:20px 16px 28px;color:#fff;background:var(--deep);width:100%;max-width:560px;max-height:88%;margin:auto auto 0;border-radius:22px 22px 0 0;overflow-y:auto}
+dialog::backdrop{background:#03103499}
+@media(min-width:620px){dialog{margin:auto;border-radius:22px}}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.x{min-width:44px;min-height:44px;font-weight:600;color:var(--soft)}
+#gd{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;margin-bottom:18px}
+.stackb{display:grid;gap:10px}
+#capas{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}#capas p{color:var(--soft);font-size:15px;margin:4px 0 12px}
+#pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px;margin:8px 0 20px}
+#plist button{font-size:13px;line-height:1.2;text-align:left;align-self:start}#plist .art{margin-bottom:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px;margin:8px 0 22px}
+#fa label{display:grid;gap:6px;margin-bottom:14px}#fa input,#fa select{height:50px;font-size:16px;border-radius:10px;border:2px solid #ffffff80;background:var(--bg);padding:0 12px;width:100%}
+#toast{position:fixed;inset:auto 16px 78px;max-width:480px;margin:auto;z-index:9;background:#fff;color:var(--deep);border-radius:14px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;min-height:52px}
+#toast button{min-height:44px;padding:0 12px;font-weight:800;color:#b32c0d}
+</style>
+<dialog id="dg" aria-labelledby="gn"><div class="top"><span id="gs" class="none"></span><button class="x" data-close>Fechar</button></div>
+<div id="gd"><div id="ga"></div><h2 id="gn"></h2></div><div class="stackb" id="gb"></div>
+<div id="capas"><h3>Imagem da capa</h3><p id="ct"></p><div class="stackb"><button class="btn" id="cs"></button><a class="btn" id="cb" target="_blank" rel="noopener">Procurar a capa na internet</a><button class="btn" id="cr">Tirar a imagem</button><button class="btn" id="cn">Próximo jogo sem capa</button></div>
+<input type="file" id="file" accept="image/*" hidden></div></dialog>
+<dialog id="dp" aria-labelledby="pt"><div class="top"><h2 id="pt"></h2><button class="x" data-close>Fechar</button></div><div id="plist"></div></dialog>
+<dialog id="da" aria-labelledby="at"><div class="top"><h2 id="at">Adicionar jogo</h2><button class="x" data-close>Fechar</button></div>
+<form id="fa"><label>Nome do jogo<input id="novo-nome" maxlength="80" required autocomplete="off"></label><label>Console<select id="novo-plat"><option value="ps4">PS4</option><option value="ps5">PS5</option></select></label><button class="btn hot" style="width:100%">Adicionar</button></form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+/* Guarda tudo no próprio aparelho (IndexedDB): "jogos" = marcações, "capas" = imagens */
+const IMG={};
+const LOCAL=(()=>{
+  let cb;const cache={};
+  const open=new Promise((ok,no)=>{const q=indexedDB.open('jogos-pra-zerar',1);q.onupgradeneeded=()=>{q.result.createObjectStore('jogos');q.result.createObjectStore('capas')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+  open.catch(()=>{});
+  const tx=async(st,fn)=>{const d=await open;return new Promise((ok,no)=>{const t=d.transaction(st,'readwrite');const r=fn(t);t.oncomplete=()=>ok(r);t.onerror=t.onabort=()=>no(t.error)})};
+  const all=async st=>{const d=await open;return new Promise((ok,no)=>{const o={},q=d.transaction(st).objectStore(st).openCursor();q.onsuccess=()=>{const c=q.result;if(c){o[c.key]=c.value;c.continue()}else ok(o)};q.onerror=()=>no(q.error)})};
+  const fire=()=>cb?.({docs:Object.entries(cache).map(([id,v])=>({id,data:()=>v}))});
+  const show=(id,b)=>{if(IMG[id])URL.revokeObjectURL(IMG[id]);IMG[id]=URL.createObjectURL(b)};
+  const read=async()=>{const[j,c]=await Promise.all([all('jogos'),all('capas')]);for(const k in cache)delete cache[k];Object.assign(cache,j);
+    for(const k in IMG){URL.revokeObjectURL(IMG[k]);delete IMG[k]}for(const k in c)show(k,c[k]);fire()};
+  const db={collection:()=>({onSnapshot:(f,err)=>{cb=f;read().catch(err)}}),
+    doc:p=>{const id=p.split('/')[1];return{set:async v=>{await tx(['jogos'],t=>{t.objectStore('jogos').put(v,id)});cache[id]=v},delete:async()=>{await tx(['jogos'],t=>{t.objectStore('jogos').delete(id)});delete cache[id]}}}};
+  const assets={upload:async b=>{const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);await tx(['capas'],t=>{t.objectStore('capas').put(b,id)}).catch(()=>{throw{code:'cheio'}});show(id,b);navigator.storage?.persist?.().catch(()=>{});return{id}},
+    delete:async id=>{await tx(['capas'],t=>{t.objectStore('capas').delete(id)});if(IMG[id]){URL.revokeObjectURL(IMG[id]);delete IMG[id]}}};
+  const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+  const un=u=>{const m=/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(u);if(!m)throw 0;return new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]})};
+  return{use:async n=>{await open;return n==='db'?db:assets},
+    dump:async()=>{const[j,c]=await Promise.all([all('jogos'),all('capas')]),capas={};for(const k in c)capas[k]=await b64(c[k]);return{app:'jogos-pra-zerar',jogos:j,capas}},
+    load:async o=>{const c=Object.entries(o.capas||{}).map(([k,u])=>[k,un(u)]);await tx(['jogos','capas'],t=>{const a=t.objectStore('jogos'),b=t.objectStore('capas');a.clear();b.clear();for(const k in o.jogos)a.put(o.jogos[k],k);for(const[k,v]of c)b.put(v,k)});await read()}}
+})();
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// id | nome | paisagem | matiz do céu | matiz do chão
+const P4=`elden-ring|Elden Ring|castelo|42|28
+re2|Resident Evil 2 Remake|cidade|215|225
+re3|Resident Evil 3 Remake|cidade|8|350
+re4|Resident Evil 4 Remake|floresta|28|20
+re7|Resident Evil 7|floresta|75|95
+re8|Resident Evil 8 Village|castelo|205|220
+hogwarts-legacy|Hogwarts Legacy|castelo|265|245
+rdr2|Red Dead Redemption 2|deserto|12|0
+ac-origins|Assassin's Creed Origins|deserto|36|26
+ac-odyssey|Assassin's Creed Odyssey|mar|200|215
+ac-valhalla|Assassin's Creed Valhalla|neve|185|205
+ac-mirage|Assassin's Creed Mirage|deserto|330|15
+sekiro|Sekiro: Shadows Die Twice|templo|20|350
+witcher3|The Witcher 3 Remastered|floresta|45|160
+ghost-tsushima|Ghost of Tsushima|templo|350|335
+uncharted|Uncharted Collection|mar|160|175
+days-gone|Days Gone|floresta|195|205
+dying-light|Dying Light|cidade|32|12
+dying-light-2|Dying Light 2|cidade|58|150
+death-stranding|Death Stranding|montanha|170|200
+jedi-fallen-order|Star Wars Jedi: Fallen Order|espaco|190|225
+jedi-survivor|Star Wars Jedi: Survivor|espaco|18|345`;
+const P5=`baldurs-gate-3|Baldur's Gate 3|castelo|345|300
+expedition-33|Clair Obscur: Expedition 33|mar|38|250
+ac-shadows|Assassin's Creed Shadows|templo|280|260
+gta6|GTA 6|cidade|325|270
+ghost-yotei|Ghost of Yōtei|neve|40|210
+death-stranding-2|Death Stranding 2|montanha|24|340
+wukong|Black Myth: Wukong|montanha|48|30
+cyberpunk|Cyberpunk 2077|cidade|52|290
+alan-wake-2|Alan Wake 2|floresta|210|235
+lies-of-p|Lies of P|cidade|180|230
+phantom-blade-zero|Phantom Blade Zero|templo|210|225`;
+const parse=(t,p)=>t.split('\n').map(l=>{const[id,n,s,a,b]=l.split('|');return{id,n,s,a:+a,b:+b,p}});
+const BASE=[...parse(P4,'ps4'),...parse(P5,'ps5')];
+const cmp=(x,y)=>x.n.localeCompare(y.n,'pt-BR',{numeric:true,sensitivity:'base'});
+
+let D={},server={},pend={},ready=false,db=null,assets=null,open=null,mode='atual',filt='todos',tab='inicio',tt,uid=0;
+const G=()=>[...BASE,...Object.entries(D).filter(([,d])=>d.novo).map(([id,d])=>{const h=[...id].reduce((s,c)=>(s*31+c.charCodeAt(0))%360,7);
+  return{id,n:String(d.nome||''),p:d.plat==='ps5'?'ps5':'ps4',s:['montanha','mar','castelo','deserto'][h%4],a:h,b:(h+30)%360,novo:1}})].sort(cmp);
+const get=id=>G().find(g=>g.id===id);
+const z=g=>!!D[g.id]?.zerado;
+const E=()=>D._estado||{};
+const role=k=>{const g=E()[k]&&get(E()[k]);return g&&!z(g)?g:null};
+
+/* paisagens originais, desenhadas para cada jogo enquanto não há capa */
+function scene(g){
+  let r=[...g.id].reduce((s,c)=>(s*33+c.charCodeAt(0))>>>0,5381);const R=()=>(r=(r*1664525+1013904223)>>>0)/2**32;R();
+  const c=(h,s,l)=>`hsl(${h} ${s}% ${l}%)`,k='g'+(++uid);
+  const ridge=(y,amp,n,f)=>{let d=`M0 200V${y}`,px=0,py=y;for(let i=1;i<=n;i++){const x=200*i/n,ny=y+(R()-.5)*2*amp;d+=f?`L${x} ${ny}`:`Q${px+(x-px)*.5} ${py-amp*.5} ${x} ${ny}`;px=x;py=ny}return d+'V200Z'};
+  const far=c(g.b,42,42),mid=c(g.b,46,28),near=c(g.b,50,14),sx=50+R()*100,sy=48+R()*22;let o='';
+  const p=(d,f)=>`<path d="${d}" fill="${f}"/>`;
+  if(g.s==='cidade'){for(const[f,y,w]of[[far,85,20],[mid,112,26],[near,140,34]]){let d='';for(let x=-5;x<200;x+=w){const t=y+(R()-.5)*50;d+=`M${x} 200V${t}h${w*.45}v${-6-R()*8}h${w*.3}V${t+4}H${x+w-2}V200Z`}o+=p(d,f)}
+    for(let i=0;i<16;i++)o+=`<rect x="${(6+R()*184)|0}" y="${(150+R()*42)|0}" width="4" height="6" fill="${c(g.a,95,74)}"/>`}
+  else if(g.s==='castelo'){o+=p(ridge(120,16,6,1),far);const x=52+R()*30;o+=p(`M${x} 170V98h8V84l9-22 9 22v20h10V66l12-32 12 32v36h12V90l8-18 8 18v80Z`,mid)+`<path d="M${x+45} 78v12M${x+17} 98v10M${x+45} 112v12" stroke="${c(g.a,95,74)}" stroke-width="4"/>`+p(ridge(160,8,4),near)}
+  else if(g.s==='templo'){o+=p(ridge(118,20,5),far);const x=100;o+=p(`M${x-34} 172V146h68v26ZM${x-54} 150q22-4 32-22h44q10 18 32 22ZM${x-24} 130v-14h48v14ZM${x-42} 118q18-4 26-20h32q8 16 26 20ZM${x-3} 98V82h6v16Z`,mid)+p(ridge(168,5,4),near)}
+  else if(g.s==='floresta'){o+=p(ridge(112,14,5),far);for(const[f,y,n]of[[mid,96,9],[near,118,6]]){let d='';for(let i=0;i<=n;i++){const x=200*i/n+(R()-.5)*10,t=y+(R()-.5)*34,w=78/n*2;d+=`M${x} ${t}l${w} 46h-${w*.5}l${w*.8} 60H${x-w*1.3}l${w*.8}-60h-${w*.5}Z`}o+=p(d,f)}}
+  else if(g.s==='mar'){o+=p(`M0 126L30 88 52 104 78 70 118 126Z`,far)+`<rect y="126" width="200" height="74" fill="${mid}"/><path d="M${sx-20} 136h40M${sx-13} 147h26M${sx-24} 160h48M${sx-9} 173h18" stroke="${c(g.a,90,76)}" stroke-width="4" stroke-linecap="round"/>`+p(`M200 200V118q-26 4-34 30-22 8-32 52Z`,near)}
+  else if(g.s==='deserto'){o+=p('M0 200V122h20l5-32h34l6 32h70l4-22h26l6 22h29v78Z',far)+p('M0 150Q60 118 120 150T200 140V200H0Z',mid)+p('M0 184Q70 150 130 172T200 166V200H0Z',near)}
+  else if(g.s==='espaco'){for(let i=0;i<22;i++)o+=`<circle cx="${R()*200}" cy="${R()*110}" r="${.6+R()}" fill="#fff"/>`;o+=`<ellipse cx="${sx}" cy="${sy}" rx="52" ry="9" fill="none" stroke="${c(g.a,80,80)}" stroke-width="3" transform="rotate(-18 ${sx} ${sy})"/>`+p(ridge(138,16,7,1),far)+p(ridge(164,12,5,1),near)}
+  else{o+=p('M-10 200L70 52 150 200Z',far)+p('M70 200L146 80 230 200Z',mid);if(g.s==='neve')o+=p('M70 52l22 41-12-6-9 10-10-9-13 9Z','#fff')+p('M146 80l19 28-11-3-8 8-9-8-11 5Z','#eaf3ff');o+=p(ridge(168,9,4),near)}
+  const dark=g.s==='espaco';
+  return `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${k}" x2="0" y2="1"><stop stop-color="${c(g.b,60,dark?10:32)}"/><stop offset=".7" stop-color="${c(g.a,78,dark?42:66)}"/></linearGradient></defs><rect width="200" height="200" fill="url(#${k})"/><circle cx="${sx}" cy="${sy}" r="24" fill="${c(g.a,95,86)}"/>${o}</svg>`}
+const art=g=>{const c=D[g.id]?.capa;return `<span class="art">${scene(g)}${IMG[c]?`<img src="${IMG[c]}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`};
+
+const tile=g=>`<button data-g="${esc(g.id)}">${art(g)}${esc(g.n)}</button>`;
+const shelf=(l,vazio)=>['ps4','ps5'].map(p=>{const m=l.filter(g=>g.p===p);return `<div class="shelfh"><h3>${p.toUpperCase()}</h3><h3>${m.length}</h3></div>`+(m.length?`<div class="shelf">${m.map(tile).join('')}</div>`:`<p class="none">${vazio}</p>`)}).join('');
+let last={};const put=(id,h)=>{const s=h.replace(/\bg\d+\b/g,'g');if(last[id]!==s){last[id]=s;$(id).innerHTML=h}};
+function render(){
+  const all=G(),at=role('atual'),px=role('proximo');
+  if(ready){
+    $('hl').textContent=at?'Zerando agora · '+at.p.toUpperCase():'Zerando agora';$('hn').textContent=at?at.n:'Qual jogo você está zerando?';
+    put('ha',at?`<button class="btn hot" data-done="${esc(at.id)}">Zerei!</button><button class="btn" data-pick="atual">Trocar</button>`:'<button class="btn hot" data-pick="atual">Escolher jogo</button>');
+    put('next',px?`<button data-g="${esc(px.id)}" aria-label="Abrir ${esc(px.n)}">${art(px)}</button><div><span class="l">Próximo</span><b>${esc(px.n)}</b></div><button class="btn" data-pick="proximo">Trocar</button>`:`<span class="art">${scene({id:'vazio',s:'mar',a:200,b:222})}</span><div><span class="l">Próximo</span><b>Ainda não escolhido</b></div><button class="btn" data-pick="proximo">Escolher</button>`);
+    put('nums',['ps4','ps5'].map(p=>{const m=all.filter(g=>g.p===p),n=m.filter(z).length;return `<div><b>${n}</b> de ${m.length}<p>zerados no ${p.toUpperCase()}</p><div class="bar"><i style="width:${m.length?100*n/m.length:0}%"></i></div></div>`}).join(''));
+    put('falta',shelf(all.filter(g=>!z(g)),'Tudo zerado por aqui!'));put('feito',shelf(all.filter(z),'Nenhum zerado ainda.'));
+  }
+  put('heroart',art(at||{id:'capa',s:'montanha',a:18,b:228}));
+  if(tab!=='inicio'){
+    const m=all.filter(g=>g.p===tab),n=m.filter(z).length;
+    $('lt').textContent='Jogos de '+tab.toUpperCase();$('lcount').textContent=ready?`${n} ${n===1?"zerado":"zerados"} de ${m.length}`:'Carregando…';
+    put('chips',[['todos','Todos'],['falta','Faltam'],['feito','Zerados']].map(([k,t])=>`<button data-f="${k}" aria-pressed="${filt===k}">${t}</button>`).join(''));
+    const v=m.filter(g=>filt==='todos'||(filt==='feito')===z(g));
+    put('rows',v.map(g=>`<li class="${z(g)?'on':''}"><button class="g" data-g="${esc(g.id)}">${art(g)}<span><b>${esc(g.n)}</b><small>${z(g)?'Zerado':at?.id===g.id?'Zerando agora':px?.id===g.id?'Próximo':''}</small></span></button><button class="ck" role="checkbox" aria-checked="${z(g)}" aria-label="Zerei ${esc(g.n)}" data-ck="${esc(g.id)}"><i><svg viewBox="0 0 18 18" fill="none" stroke="#2a0a02" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5l4 4 8-9"/></svg></i></button></li>`).join('')||'<li class="none">Nenhum jogo aqui.</li>');
+  }
+  if(open)sheet();
+}
+function sheet(){
+  const g=get(open);if(!g){open=null;$('dg').close();return}
+  const f=z(g),at=role('atual')?.id===g.id,px=role('proximo')?.id===g.id,cap=!!D[g.id]?.capa;
+  $('gs').textContent=g.p.toUpperCase()+(f?' · Zerado':at?' · Zerando agora':px?' · Próximo':'');$('gn').textContent=g.n;put('ga',art(g));
+  put('gb',f?`<button class="btn" data-ck="${esc(g.id)}">Desmarcar zerado</button>`:
+   `<button class="btn hot" data-ck="${esc(g.id)}">Marcar como zerado</button>${at?'<button class="btn" data-clear="atual">Parar de zerar por enquanto</button>':`<button class="btn" data-set="atual">Estou zerando agora</button>`}${px?'<button class="btn" data-clear="proximo">Tirar de próximo</button>':at?'':`<button class="btn" data-set="proximo">Vai ser o próximo</button>`}`+(g.novo?`<button class="btn" data-del="${esc(g.id)}">Remover da lista</button>`:''));
+  $('ct').textContent=cap?'Esta é a imagem que você colocou.':'Salve a capa no celular e escolha aqui. Ela é recortada em quadrado.';
+  $('cs').textContent=cap?'Trocar a imagem':'Escolher imagem do celular';$('cs').hidden=!assets;$('cr').hidden=!cap||!assets;
+  $('cb').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(g.n+' '+g.p.toUpperCase()+' capa');
+  $('cn').hidden=!G().some(x=>x.id!==g.id&&!D[x.id]?.capa);
+}
+const show=id=>{open=id;sheet();if(!$('dg').open)$('dg').showModal();$('dg').scrollTop=0};
+function pick(k){mode=k;$('pt').textContent=k==='atual'?'O que você está zerando?':'Qual vai ser o próximo?';
+  const l=G().filter(g=>!z(g)&&g.id!==role(k)?.id);
+  $('plist').innerHTML=['ps4','ps5'].map(p=>`<h3>${p.toUpperCase()}</h3><div class="grid">${l.filter(g=>g.p===p).map(g=>tile(g).replace('data-g','data-choose')).join('')}</div>`).join('');$('dp').showModal();$('dp').scrollTop=0}
+function toast(t,undo){clearTimeout(tt);const e=$('toast');e.textContent='';const s=document.createElement('span');s.textContent=t;e.append(s);
+  if(undo){const b=document.createElement('button');b.textContent='Desfazer';b.onclick=()=>{e.hidden=true;undo()};e.append(b)}
+  ([...document.querySelectorAll('dialog[open]')].pop()||document.body).append(e);e.hidden=false;tt=setTimeout(()=>e.hidden=true,undo?6000:2200)}
+
+/* salvar: um documento por jogo, uma gravação por vez em cada um */
+const chain={};
+function save(id,val){
+  if(!ready){toast('Ainda carregando seus jogos. Tente de novo em instantes.');return Promise.resolve(false)}
+  const v=val&&{...val};pend[id]=(pend[id]||0)+1;if(v)D[id]=v;else delete D[id];render();
+  return chain[id]=(chain[id]||Promise.resolve()).then(async()=>{const r=db.doc('jogos/'+id);
+    try{v?await r.set(v):await r.delete();if(v)server[id]=v;else delete server[id];return true}
+    catch(e){toast('Não consegui salvar. O celular pode estar sem espaço.');return false}
+    finally{if(!--pend[id]){if(server[id])D[id]=server[id];else delete D[id];render()}}})}
+const patch=(id,p)=>{const v={...D[id],...p};for(const k in v)if(v[k]==null)delete v[k];return save(id,v)};
+function setRole(k,id){const e={...E()},o=k==='atual'?'proximo':'atual';if(id&&e[o]===id)delete e[o];if(id)e[k]=id;else delete e[k];return save('_estado',e)}
+function done(id){
+  if(!ready)return save();
+  const g=get(id),was=z(g),e={...E()};patch(id,{zerado:was?null:true});
+  if(was)return toast(g.n+' voltou para a lista.',()=>patch(id,{zerado:true}));
+  let msg=g.n+' zerado!';const n={...e};
+  if(e.atual===id){delete n.atual;const p=e.proximo&&get(e.proximo);if(p&&!z(p)){n.atual=p.id;delete n.proximo;msg+=' Agora é a vez de '+p.n+'.'}}
+  if(n.proximo===id)delete n.proximo;
+  const ch=JSON.stringify(n)!==JSON.stringify(e);if(ch)save('_estado',n);
+  toast(msg,()=>{patch(id,{zerado:null});if(ch)save('_estado',e)})}
+
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if('close'in d)b.closest('dialog').close();
+  else if(d.g)show(d.g);
+  else if(d.ck)done(d.ck);
+  else if(d.done)done(d.done);
+  else if(d.pick)pick(d.pick);
+  else if(d.choose){$('dp').close();setRole(mode,d.choose)}
+  else if(d.set)setRole(d.set,open);
+  else if(d.clear)setRole(d.clear,null);
+  else if(d.f){filt=d.f;render()}
+  else if(d.del){const id=d.del,old=D[id],n=get(id).n;open=null;$('dg').close();save(id,null);toast(n+' removido.',()=>save(id,old))}
+});
+for(const x of document.querySelectorAll('dialog')){x.addEventListener('click',e=>{if(e.target===x)x.close()});x.addEventListener('close',()=>{if(x.id==='dg')open=null;if(x.contains($('toast')))document.body.append($('toast'))})}
+$('cn').onclick=()=>{const l=G(),i=l.findIndex(g=>g.id===open),n=[...l.slice(i+1),...l.slice(0,i)].find(g=>!D[g.id]?.capa);if(n)show(n.id)};
+$('add').onclick=()=>{$('novo-plat').value=tab;$('da').showModal()};
+$('fa').onsubmit=e=>{e.preventDefault();const nome=$('novo-nome').value.trim(),plat=$('novo-plat').value;if(!nome)return;if(!ready)return save();
+  if(G().some(g=>g.p===plat&&g.n.toLowerCase()===nome.toLowerCase()))return toast('Esse jogo já está na lista.');
+  save('n'+Date.now().toString(36),{novo:true,nome,plat});$('novo-nome').value='';$('da').close();toast(nome+' adicionado.')};
+$('cs').onclick=()=>{$('file').value='';$('file').click()};
+$('cr').onclick=async()=>{const id=open,o=D[id]?.capa;if(await patch(id,{capa:null})&&o)assets.delete(o).catch(()=>{})};
+$('file').onchange=async()=>{
+  const f=$('file').files[0],id=open;if(!f||!id)return;if(!ready)return save();
+  const u=URL.createObjectURL(f);$('cs').disabled=true;$('cs').textContent='Guardando…';
+  try{const im=new Image();im.src=u;await im.decode();const s=Math.min(im.naturalWidth,im.naturalHeight),t=Math.min(s,720),c=document.createElement('canvas');c.width=c.height=t;
+    c.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,t,t);
+    const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88)),a=await assets.upload(bl),o=D[id]?.capa;
+    if(await patch(id,{capa:a.id})){toast('Capa salva.');if(o)assets.delete(o).catch(()=>{})}}
+  catch(e){toast(e?.code?'Não consegui guardar a imagem. O celular pode estar sem espaço.':'Não consegui abrir essa imagem. Tente em JPG ou PNG.')}
+  URL.revokeObjectURL(u);$('cs').disabled=false;if(open)sheet()};
+
+function route(){const h=location.hash.slice(1);tab=['ps4','ps5'].includes(h)?h:'inicio';$('inicio').hidden=tab!=='inicio';$('lista').hidden=tab==='inicio';
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render();scrollTo(0,0)}
+addEventListener('hashchange',route);
+document.querySelector('nav').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();if(location.hash!==a.hash)location.hash=a.hash;else scrollTo(0,0)}};
+route();
+
+const fail=()=>{if(!ready){$('hn').textContent='Não consegui abrir seus jogos salvos';$('hl').textContent='Feche o app e abra de novo'}};
+const timer=setTimeout(fail,12000);
+(async()=>{
+  const use=n=>LOCAL.use(n).catch(()=>null);
+  Promise.resolve(use('assets')).then(a=>{assets=a;if(open)sheet()});
+  db=await use('db');if(!db)return fail();
+  db.collection('jogos').onSnapshot(s=>{
+    if(!ready&&s.metadata?.fromCache&&!s.docs.length)return;
+    clearTimeout(timer);server={};s.docs.forEach(d=>server[d.id]=d.data());
+    const n={...server};for(const k in pend)if(pend[k]){if(D[k])n[k]=D[k];else delete n[k]}
+    D=n;ready=true;render()},()=>{clearTimeout(timer);fail()});
+})();
+$('bk').onclick=async()=>{
+  if(!ready)return save();
+  try{const f=new File([JSON.stringify(await LOCAL.dump())],'jogos-pra-zerar.json',{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Cópia guardada nos seus downloads.')}
+  catch(e){toast('Não consegui criar a cópia.')}};
+$('rs').onclick=()=>{$('rf').value='';$('rf').click()};
+$('rf').onchange=async()=>{const f=$('rf').files[0];if(!f)return;let o;
+  try{o=JSON.parse(await f.text());if(o.app!=='jogos-pra-zerar'||!o.jogos)throw 0}catch(e){return toast('Esse arquivo não é uma cópia deste app.')}
+  try{const old=await LOCAL.dump();await LOCAL.load(o);toast('Cópia restaurada.',()=>LOCAL.load(old))}catch(e){toast('Não consegui restaurar a cópia.')}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
