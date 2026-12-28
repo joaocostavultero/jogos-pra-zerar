@@ -54,7 +54,6 @@ section+section{margin-top:34px}
 <div id="nums"></div>
 <section><h2>Ainda vou zerar</h2><div id="falta"></div></section>
 <section><h2>Já zerei</h2><div id="feito"></div></section>
-<section><h2>Cópia de segurança</h2><p class="none">Suas marcações e capas ficam só neste celular. Guarde uma cópia de vez em quando.</p><div class="stackb"><button class="btn" id="bk">Guardar cópia</button><button class="btn" id="rs">Restaurar cópia</button></div><input type="file" id="rf" accept=".json,application/json" hidden></section>
 </div></main>
 
 <main id="lista" class="view" hidden>
@@ -128,11 +127,7 @@ const LOCAL=(()=>{
     doc:p=>{const id=p.split('/')[1];return{set:async v=>{await tx(['jogos'],t=>{t.objectStore('jogos').put(v,id)});cache[id]=v},delete:async()=>{await tx(['jogos'],t=>{t.objectStore('jogos').delete(id)});delete cache[id]}}}};
   const assets={upload:async b=>{const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);await tx(['capas'],t=>{t.objectStore('capas').put(b,id)}).catch(()=>{throw{code:'cheio'}});show(id,b);navigator.storage?.persist?.().catch(()=>{});return{id}},
     delete:async id=>{await tx(['capas'],t=>{t.objectStore('capas').delete(id)});if(IMG[id]){URL.revokeObjectURL(IMG[id]);delete IMG[id]}}};
-  const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
-  const un=u=>{const m=/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(u);if(!m)throw 0;return new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:m[1]})};
-  return{use:async n=>{await open;return n==='db'?db:assets},
-    dump:async()=>{const[j,c]=await Promise.all([all('jogos'),all('capas')]),capas={};for(const k in c)capas[k]=await b64(c[k]);return{app:'jogos-pra-zerar',jogos:j,capas}},
-    load:async o=>{const c=Object.entries(o.capas||{}).map(([k,u])=>[k,un(u)]);await tx(['jogos','capas'],t=>{const a=t.objectStore('jogos'),b=t.objectStore('capas');a.clear();b.clear();for(const k in o.jogos)a.put(o.jogos[k],k);for(const[k,v]of c)b.put(v,k)});await read()}}
+  return{use:async n=>{await open;return n==='db'?db:assets}}
 })();
 </script>
 <script>
@@ -328,15 +323,6 @@ const timer=setTimeout(fail,12000);
     const n={...server};for(const k in pend)if(pend[k]){if(D[k])n[k]=D[k];else delete n[k]}
     D=n;ready=true;render()},()=>{clearTimeout(timer);fail()});
 })();
-$('bk').onclick=async()=>{
-  if(!ready)return save();
-  try{const f=new File([JSON.stringify(await LOCAL.dump())],'jogos-pra-zerar.json',{type:'application/json'}),a=document.createElement('a');
-    a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Cópia guardada nos seus downloads.')}
-  catch(e){toast('Não consegui criar a cópia.')}};
-$('rs').onclick=()=>{$('rf').value='';$('rf').click()};
-$('rf').onchange=async()=>{const f=$('rf').files[0];if(!f)return;let o;
-  try{o=JSON.parse(await f.text());if(o.app!=='jogos-pra-zerar'||!o.jogos)throw 0}catch(e){return toast('Esse arquivo não é uma cópia deste app.')}
-  try{const old=await LOCAL.dump();await LOCAL.load(o);toast('Cópia restaurada.',()=>LOCAL.load(old))}catch(e){toast('Não consegui restaurar a cópia.')}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
