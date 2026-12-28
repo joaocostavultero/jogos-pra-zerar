@@ -37,7 +37,7 @@ button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-c
 #herotxt .acts{display:flex;flex-wrap:wrap;gap:10px}
 #next{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--deep);border-radius:16px;padding:12px}
 #next b{display:block;font-size:18px;line-height:1.2}#next span.l{color:var(--soft)}
-#nums{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:24px 0 32px}
+#nums{display:grid;gap:18px;margin:24px 0 32px}
 #nums b{font-size:40px;line-height:1;font-weight:800}#nums p{color:var(--soft)}
 .bar{height:8px;border-radius:4px;background:var(--deep);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hot);transition:width .3s}
 .shelfh{display:flex;justify-content:space-between;margin:16px 0 8px}
@@ -104,7 +104,7 @@ dialog::backdrop{background:#03103499}
 </style>
 <dialog id="dg" aria-labelledby="gn"><div class="top"><span id="gs" class="none"></span><button class="x" data-close>Fechar</button></div>
 <div id="gd"><div id="ga"></div><h2 id="gn"></h2></div><div class="stackb" id="gb"></div>
-<div id="capas"><h3>Imagem da capa</h3><p id="ct"></p><div class="stackb"><button class="btn" id="cs"></button><a class="btn" id="cb" target="_blank" rel="noopener">Procurar a capa na internet</a><button class="btn" id="cr">Tirar a imagem</button><button class="btn" id="cn">Próximo jogo sem capa</button></div>
+<div id="capas"><h3>Imagem da capa</h3><p id="ct"></p><div class="stackb"><a class="btn hot" id="cb" target="_blank" rel="noopener">1. Procurar a capa oficial</a><button class="btn hot" id="cp">2. Colar a capa copiada</button><button class="btn" id="cs"></button><button class="btn" id="cr">Tirar a imagem</button><button class="btn" id="cn">Pular para o próximo sem capa</button></div>
 <input type="file" id="file" accept="image/*" hidden></div></dialog>
 <dialog id="dp" aria-labelledby="pt"><div class="top"><h2 id="pt"></h2><button class="x" data-close>Fechar</button></div><div id="plist"></div></dialog>
 <dialog id="da" aria-labelledby="at"><div class="top"><h2 id="at">Adicionar jogo</h2><button class="x" data-close>Fechar</button></div>
@@ -177,7 +177,7 @@ const parse=(t,p)=>t.split('\n').map(l=>{const[id,n,s,a,b]=l.split('|');return{i
 const BASE=[...parse(P4,'ps4'),...parse(P5,'ps5')];
 const cmp=(x,y)=>x.n.localeCompare(y.n,'pt-BR',{numeric:true,sensitivity:'base'});
 
-let D={},server={},pend={},ready=false,db=null,assets=null,open=null,mode='atual',filt='todos',tab='inicio',tt,uid=0;
+let D={},server={},pend={},ready=false,db=null,assets=null,open=null,fila=false,mode='atual',filt='todos',tab='inicio',tt,uid=0;
 const G=()=>[...BASE,...Object.entries(D).filter(([,d])=>d.novo).map(([id,d])=>{const h=[...id].reduce((s,c)=>(s*31+c.charCodeAt(0))%360,7);
   return{id,n:String(d.nome||''),p:d.plat==='ps5'?'ps5':'ps4',s:['montanha','mar','castelo','deserto'][h%4],a:h,b:(h+30)%360,novo:1}})].sort(cmp);
 const get=id=>G().find(g=>g.id===id);
@@ -214,8 +214,9 @@ function render(){
     $('hl').textContent=at?'Zerando agora · '+at.p.toUpperCase():'Zerando agora';$('hn').textContent=at?at.n:'Qual jogo você está zerando?';
     put('ha',at?`<button class="btn hot" data-done="${esc(at.id)}">Zerei!</button><button class="btn" data-pick="atual">Trocar</button>`:'<button class="btn hot" data-pick="atual">Escolher jogo</button>');
     put('next',px?`<button data-g="${esc(px.id)}" aria-label="Abrir ${esc(px.n)}">${art(px)}</button><div><span class="l">Próximo</span><b>${esc(px.n)}</b></div><button class="btn" data-pick="proximo">Trocar</button>`:`<span class="art">${scene({id:'vazio',s:'mar',a:200,b:222})}</span><div><span class="l">Próximo</span><b>Ainda não escolhido</b></div><button class="btn" data-pick="proximo">Escolher</button>`);
-    put('nums',['ps4','ps5'].map(p=>{const m=all.filter(g=>g.p===p),n=m.filter(z).length;return `<div><b>${n}</b> de ${m.length}<p>zerados no ${p.toUpperCase()}</p><div class="bar"><i style="width:${m.length?100*n/m.length:0}%"></i></div></div>`}).join(''));
-    put('falta',shelf(all.filter(g=>!z(g)),'Tudo zerado por aqui!'));put('feito',shelf(all.filter(z),'Nenhum zerado ainda.'));
+    const nz=all.filter(z).length,sc=all.filter(g=>!D[g.id]?.capa).length;
+    put('nums',`<div><b>${nz}</b> de ${all.length} jogos zerados<div class="bar"><i style="width:${all.length?100*nz/all.length:0}%"></i></div></div>`+(sc?`<button class="btn" id="fila">Colocar capas (${sc===1?'falta 1':'faltam '+sc})</button>`:''));
+    put('falta',shelf(all.filter(g=>!z(g)),'Tudo zerado por aqui!'));put('feito',nz?`<div class="shelf" style="margin-top:10px">${all.filter(z).map(tile).join('')}</div>`:'<p class="none">Nenhum zerado ainda.</p>');
   }
   put('heroart',art(at||{id:'capa',s:'montanha',a:18,b:228}));
   if(tab!=='inicio'){
@@ -230,12 +231,12 @@ function render(){
 function sheet(){
   const g=get(open);if(!g){open=null;$('dg').close();return}
   const f=z(g),at=role('atual')?.id===g.id,px=role('proximo')?.id===g.id,cap=!!D[g.id]?.capa;
-  $('gs').textContent=g.p.toUpperCase()+(f?' · Zerado':at?' · Zerando agora':px?' · Próximo':'');$('gn').textContent=g.n;put('ga',art(g));
+  $('gb').hidden=fila;$('gs').textContent=fila?`Faltam ${G().filter(x=>!D[x.id]?.capa).length} capas`:g.p.toUpperCase()+(f?' · Zerado':at?' · Zerando agora':px?' · Próximo':'');$('gn').textContent=g.n;put('ga',art(g));
   put('gb',f?`<button class="btn" data-ck="${esc(g.id)}">Desmarcar zerado</button>`:
    `<button class="btn hot" data-ck="${esc(g.id)}">Marcar como zerado</button>${at?'<button class="btn" data-clear="atual">Parar de zerar por enquanto</button>':`<button class="btn" data-set="atual">Estou zerando agora</button>`}${px?'<button class="btn" data-clear="proximo">Tirar de próximo</button>':at?'':`<button class="btn" data-set="proximo">Vai ser o próximo</button>`}`+(g.novo?`<button class="btn" data-del="${esc(g.id)}">Remover da lista</button>`:''));
-  $('ct').textContent=cap?'Esta é a imagem que você colocou.':'Salve a capa no celular e escolha aqui. Ela é recortada em quadrado.';
-  $('cs').textContent=cap?'Trocar a imagem':'Escolher imagem do celular';$('cs').hidden=!assets;$('cr').hidden=!cap||!assets;
-  $('cb').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(g.n+' '+g.p.toUpperCase()+' capa');
+  $('ct').textContent=cap?'Esta é a imagem que você colocou.':'Procure a capa, segure o dedo na imagem e toque em "Copiar imagem". Depois volte e cole aqui.';
+  $('cs').textContent=cap?'Trocar a imagem':'Usar uma imagem salva no celular';$('cs').hidden=!assets;$('cr').hidden=!cap||!assets;
+  $('cb').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(g.n+' '+g.p.toUpperCase()+' cover art square');
   $('cn').hidden=!G().some(x=>x.id!==g.id&&!D[x.id]?.capa);
 }
 const show=id=>{open=id;sheet();if(!$('dg').open)$('dg').showModal();$('dg').scrollTop=0};
@@ -269,7 +270,8 @@ function done(id){
 
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
-  if('close'in d)b.closest('dialog').close();
+  if(b.id==='fila'){const n=prox();if(n){fila=true;show(n.id)}}
+  else if('close'in d)b.closest('dialog').close();
   else if(d.g)show(d.g);
   else if(d.ck)done(d.ck);
   else if(d.done)done(d.done);
@@ -280,23 +282,33 @@ document.addEventListener('click',ev=>{
   else if(d.f){filt=d.f;render()}
   else if(d.del){const id=d.del,old=D[id],n=get(id).n;open=null;$('dg').close();save(id,null);toast(n+' removido.',()=>save(id,old))}
 });
-for(const x of document.querySelectorAll('dialog')){x.addEventListener('click',e=>{if(e.target===x)x.close()});x.addEventListener('close',()=>{if(x.id==='dg')open=null;if(x.contains($('toast')))document.body.append($('toast'))})}
-$('cn').onclick=()=>{const l=G(),i=l.findIndex(g=>g.id===open),n=[...l.slice(i+1),...l.slice(0,i)].find(g=>!D[g.id]?.capa);if(n)show(n.id)};
+for(const x of document.querySelectorAll('dialog')){x.addEventListener('click',e=>{if(e.target===x)x.close()});x.addEventListener('close',()=>{if(x.id==='dg'){open=null;fila=false}if(x.contains($('toast')))document.body.append($('toast'))})}
+const prox=()=>{const l=G(),i=l.findIndex(g=>g.id===open);return[...l.slice(i+1),...l.slice(0,Math.max(i,0))].find(g=>!D[g.id]?.capa)};
+$('cn').onclick=()=>{const n=prox();if(n)show(n.id)};
 $('add').onclick=()=>{$('novo-plat').value=tab;$('da').showModal()};
 $('fa').onsubmit=e=>{e.preventDefault();const nome=$('novo-nome').value.trim(),plat=$('novo-plat').value;if(!nome)return;if(!ready)return save();
   if(G().some(g=>g.p===plat&&g.n.toLowerCase()===nome.toLowerCase()))return toast('Esse jogo já está na lista.');
   save('n'+Date.now().toString(36),{novo:true,nome,plat});$('novo-nome').value='';$('da').close();toast(nome+' adicionado.')};
 $('cs').onclick=()=>{$('file').value='';$('file').click()};
 $('cr').onclick=async()=>{const id=open,o=D[id]?.capa;if(await patch(id,{capa:null})&&o)assets.delete(o).catch(()=>{})};
-$('file').onchange=async()=>{
-  const f=$('file').files[0],id=open;if(!f||!id)return;if(!ready)return save();
-  const u=URL.createObjectURL(f);$('cs').disabled=true;$('cs').textContent='Guardando…';
+$('file').onchange=()=>{const f=$('file').files[0];if(f)guardar(f,open)};
+$('cp').onclick=async()=>{
+  const id=open;let b;
+  try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/'));if(t){b=await it.getType(t);break}}}
+  catch(e){return toast(e?.name==='NotAllowedError'?'O celular não deixou ler o que foi copiado. Permita o acesso ou use uma imagem salva.':'Seu navegador não deixa colar. Use uma imagem salva no celular.')}
+  if(!b)return toast('Não achei imagem copiada. Segure o dedo na capa e toque em "Copiar imagem".');
+  guardar(b,id)};
+async function guardar(f,id){
+  if(!id)return;if(!ready)return save();
+  const u=URL.createObjectURL(f);$('cs').disabled=$('cp').disabled=true;
   try{const im=new Image();im.src=u;await im.decode();const s=Math.min(im.naturalWidth,im.naturalHeight),t=Math.min(s,720),c=document.createElement('canvas');c.width=c.height=t;
     c.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,t,t);
     const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88)),a=await assets.upload(bl),o=D[id]?.capa;
-    if(await patch(id,{capa:a.id})){toast('Capa salva.');if(o)assets.delete(o).catch(()=>{})}}
+    if(await patch(id,{capa:a.id})){if(o)assets.delete(o).catch(()=>{});const nome=get(id)?.n;
+      if(fila&&open===id){const n=prox();if(n)show(n.id);else $('dg').close()}
+      toast('Capa de '+nome+' salva.')}}
   catch(e){toast(e?.code?'Não consegui guardar a imagem. O celular pode estar sem espaço.':'Não consegui abrir essa imagem. Tente em JPG ou PNG.')}
-  URL.revokeObjectURL(u);$('cs').disabled=false;if(open)sheet()};
+  URL.revokeObjectURL(u);$('cs').disabled=$('cp').disabled=false;if(open)sheet()}
 
 function route(){const h=location.hash.slice(1);tab=['ps4','ps5'].includes(h)?h:'inicio';$('inicio').hidden=tab!=='inicio';$('lista').hidden=tab==='inicio';
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render();scrollTo(0,0)}
