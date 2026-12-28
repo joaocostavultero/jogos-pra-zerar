@@ -103,8 +103,7 @@ dialog::backdrop{background:#03103499}
 </style>
 <dialog id="dg" aria-labelledby="gn"><div class="top"><span id="gs" class="none"></span><button class="x" data-close>Fechar</button></div>
 <div id="gd"><div id="ga"></div><h2 id="gn"></h2></div><div class="stackb" id="gb"></div>
-<div id="capas"><h3>Imagem da capa</h3><p id="ct"></p><div class="stackb"><a class="btn hot" id="cb" target="_blank" rel="noopener">1. Procurar a capa oficial</a><button class="btn hot" id="cp">2. Colar a capa copiada</button><button class="btn" id="cs"></button><button class="btn" id="cr">Tirar a imagem</button><button class="btn" id="cn">Pular para o próximo sem capa</button></div>
-<input type="file" id="file" accept="image/*" hidden></div></dialog>
+<div id="capas"><h3>Imagem da capa</h3><p id="ct"></p><div class="stackb"><a class="btn hot" id="cb" target="_blank" rel="noopener">1. Procurar a capa oficial</a><button class="btn hot" id="cp">2. Colar a capa copiada</button><button class="btn" id="cr">Tirar a imagem</button></div></div></dialog>
 <dialog id="dp" aria-labelledby="pt"><div class="top"><h2 id="pt"></h2><button class="x" data-close>Fechar</button></div><div id="plist"></div></dialog>
 <dialog id="da" aria-labelledby="at"><div class="top"><h2 id="at">Adicionar jogo</h2><button class="x" data-close>Fechar</button></div>
 <form id="fa"><label>Nome do jogo<input id="novo-nome" maxlength="80" required autocomplete="off"></label><label>Console<select id="novo-plat"><option value="ps4">PS4</option><option value="ps5">PS5</option></select></label><button class="btn hot" style="width:100%">Adicionar</button></form></dialog>
@@ -231,9 +230,8 @@ function sheet(){
   put('gb',(f?`<button class="btn" data-ck="${esc(g.id)}">Desmarcar zerado</button>`:
    `<button class="btn hot" data-ck="${esc(g.id)}">Marcar como zerado</button>${at?'<button class="btn" data-clear="atual">Parar de zerar por enquanto</button>':`<button class="btn" data-set="atual">Estou zerando agora</button>`}${px?'<button class="btn" data-clear="proximo">Tirar de próximo</button>':at?'':`<button class="btn" data-set="proximo">Vai ser o próximo</button>`}`)+`<button class="btn" data-del="${esc(g.id)}">Tirar da lista</button>`);
   $('ct').textContent=cap?'Esta é a imagem que você colocou.':'Procure a capa, segure o dedo na imagem e toque em "Copiar imagem". Depois volte e cole aqui.';
-  $('cs').textContent=cap?'Trocar a imagem':'Usar uma imagem salva no celular';$('cs').hidden=!assets;$('cr').hidden=!cap||!assets;
+  $('cp').hidden=!assets;$('cr').hidden=!cap||!assets;
   $('cb').href='https://www.google.com/search?tbm=isch&q='+encodeURIComponent(g.n+' '+g.p.toUpperCase()+' cover art square');
-  $('cn').hidden=!G().some(x=>x.id!==g.id&&!D[x.id]?.capa);
 }
 const show=id=>{open=id;sheet();if(!$('dg').open)$('dg').showModal();$('dg').scrollTop=0};
 function pick(k){mode=k;$('pt').textContent=k==='atual'?'O que você está zerando?':'Qual vai ser o próximo?';
@@ -280,7 +278,6 @@ document.addEventListener('click',ev=>{
 });
 for(const x of document.querySelectorAll('dialog')){x.addEventListener('click',e=>{if(e.target===x)x.close()});x.addEventListener('close',()=>{if(x.id==='dg'){open=null;fila=false}if(x.contains($('toast')))document.body.append($('toast'))})}
 const prox=()=>{const l=G(),i=l.findIndex(g=>g.id===open);return[...l.slice(i+1),...l.slice(0,Math.max(i,0))].find(g=>!D[g.id]?.capa)};
-$('cn').onclick=()=>{const n=prox();if(n)show(n.id)};
 $('add').onclick=()=>{$('novo-plat').value=tab;$('da').showModal()};
 $('fa').onsubmit=e=>{e.preventDefault();const nome=$('novo-nome').value.trim(),plat=$('novo-plat').value;if(!nome)return;if(!ready)return save();
   // um jogo tirado antes volta com a capa e a marcação que já tinha
@@ -289,18 +286,16 @@ $('fa').onsubmit=e=>{e.preventDefault();const nome=$('novo-nome').value.trim(),p
   const id=ig?ig.id:'n'+Date.now().toString(36);
   if(ig)patch(id,{oculto:null});else save(id,{novo:true,nome,plat});
   $('novo-nome').value='';$('da').close();location.hash=plat;show(id);toast(nome+(ig?' voltou para a lista.':' adicionado.'))};
-$('cs').onclick=()=>{$('file').value='';$('file').click()};
 $('cr').onclick=async()=>{const id=open,o=D[id]?.capa;if(await patch(id,{capa:null})&&o)assets.delete(o).catch(()=>{})};
-$('file').onchange=()=>{const f=$('file').files[0];if(f)guardar(f,open)};
 $('cp').onclick=async()=>{
   const id=open;let b;
   try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/'));if(t){b=await it.getType(t);break}}}
-  catch(e){return toast(e?.name==='NotAllowedError'?'O celular não deixou ler o que foi copiado. Permita o acesso ou use uma imagem salva.':'Seu navegador não deixa colar. Use uma imagem salva no celular.')}
+  catch(e){return toast(e?.name==='NotAllowedError'?'O celular não deixou ler o que foi copiado. Permita o acesso e tente de novo.':'Este navegador não deixa colar imagens. Abra o app pelo Chrome.')}
   if(!b)return toast('Não achei imagem copiada. Segure o dedo na capa e toque em "Copiar imagem".');
   guardar(b,id)};
 async function guardar(f,id){
   if(!id)return;if(!ready)return save();
-  const u=URL.createObjectURL(f);$('cs').disabled=$('cp').disabled=true;
+  const u=URL.createObjectURL(f);$('cp').disabled=true;
   try{const im=new Image();im.src=u;await im.decode();const s=Math.min(im.naturalWidth,im.naturalHeight),t=Math.min(s,720),c=document.createElement('canvas');c.width=c.height=t;
     c.getContext('2d').drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,t,t);
     const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88)),a=await assets.upload(bl),o=D[id]?.capa;
@@ -308,7 +303,7 @@ async function guardar(f,id){
       if(fila&&open===id){const n=prox();if(n)show(n.id);else $('dg').close()}
       toast('Capa de '+nome+' salva.')}}
   catch(e){toast(e?.code?'Não consegui guardar a imagem. O celular pode estar sem espaço.':'Não consegui abrir essa imagem. Tente em JPG ou PNG.')}
-  URL.revokeObjectURL(u);$('cs').disabled=$('cp').disabled=false;if(open)sheet()}
+  URL.revokeObjectURL(u);$('cp').disabled=false;if(open)sheet()}
 
 function route(){const h=location.hash.slice(1);tab=['ps4','ps5'].includes(h)?h:'inicio';$('inicio').hidden=tab!=='inicio';$('lista').hidden=tab==='inicio';
   document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')==='#'+tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));render();scrollTo(0,0)}
